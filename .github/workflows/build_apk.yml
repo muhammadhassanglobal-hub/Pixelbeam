@@ -22,7 +22,7 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Build Windows Portable & Setup EXE
-        run: npm run build:win
+        run: npx electron-builder --win --x64 --publish never
 
       - name: Upload Windows EXE Artifacts
         uses: actions/upload-artifact@v4
@@ -86,11 +86,26 @@ jobs:
       - name: Sync Web Assets to Android
         run: npx cap sync android
 
+      - name: Add Google Maven Central Mirror (Avoid 429 Rate Limit)
+        run: |
+          python3 - << 'PYEOF'
+          import glob
+          mirror = 'maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }\n        mavenCentral()'
+          for path in glob.glob("android/**/*.gradle", recursive=True):
+              with open(path, "r", encoding="utf-8") as f:
+                  txt = f.read()
+              if "mavenCentral()" in txt and "storage-download.googleapis.com" not in txt:
+                  txt = txt.replace("mavenCentral()", mirror)
+                  with open(path, "w", encoding="utf-8") as f:
+                      f.write(txt)
+                  print("Patched:", path)
+          PYEOF
+
       - name: Build Debug APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon --max-workers=2 || (sleep 15 && ./gradlew assembleDebug --no-daemon --max-workers=2)
 
       - name: Rename APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk PixelBeamStudio-Android.apk
