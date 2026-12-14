@@ -6224,6 +6224,31 @@ Return ONLY valid JSON:
         const data = await resp.json();
         return extractJsonObject(data?.choices?.[0]?.message?.content || '');
       }
+    } else if (prov === 'openrouter') {
+      const resp = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`,
+          'HTTP-Referer': 'https://pixelbeamstudio.app',
+          'X-Title': 'Pixel Beam Studio'
+        },
+        body: JSON.stringify({
+          model: 'openrouter/free',
+          temperature: 0.55,
+          messages: [{
+            role: 'user',
+            content: [
+              { type: 'text', text: promptTxt },
+              { type: 'image_url', image_url: { url: jpegDataUrl } }
+            ]
+          }]
+        })
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        return extractJsonObject(data?.choices?.[0]?.message?.content || '');
+      }
     }
     return null;
     } catch (_) {
@@ -7467,8 +7492,15 @@ Return ONLY valid JSON:
       return await callOpenAICompatibleWithFallback('https://api.groq.com/openai/v1/chat/completions', apiKey, models.slice(0, 5), sysPrompt, userPrompt);
     }
     if (prov === 'openrouter') {
-      const orModels = ['openai/gpt-oss-120b:free', 'qwen/qwen3-coder:free', 'meta-llama/llama-3.3-70b-instruct:free', 'google/gemma-3-27b-it:free'];
-      return await callOpenAICompatibleWithFallback('https://openrouter.ai/api/v1/chat/completions', apiKey, orModels, sysPrompt, userPrompt, { 'HTTP-Referer': 'https://openpixel3d.app', 'X-Title': 'OpenPixel 3D Studio' });
+      const orModels = [
+        'openrouter/free',
+        'google/gemma-4-31b-it:free',
+        'google/gemma-4-26b-a4b-it:free',
+        'meta/muse-ember-1.1:free',
+        'nvidia/nemotron-3.5-super-vl:free',
+        'nvidia/nemotron-3-ultra-550b-a55b:free'
+      ];
+      return await callOpenAICompatibleWithFallback('https://openrouter.ai/api/v1/chat/completions', apiKey, orModels, sysPrompt, userPrompt, { 'HTTP-Referer': 'https://pixelbeamstudio.app', 'X-Title': 'Pixel Beam Studio' });
     }
     const body = JSON.stringify({
       contents: [{ parts: [{ text: sysPrompt + '\n\nUser Prompt: ' + userPrompt }] }],
